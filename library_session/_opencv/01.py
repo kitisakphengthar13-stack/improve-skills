@@ -1,42 +1,62 @@
+
 from pathlib import Path
 import cv2
 import numpy as np
 
 path = Path(__file__).resolve().parent
-image_path = path / "images" / "03.png"
-output = path / "output" / image_path.stem
-output.mkdir(parents=True, exist_ok=True)
+image = cv2.imread(str(path / "images" / "05.JPG"))
 
-image = cv2.imread(str(image_path))
+# Reduce pixel-level noise before color segmentation
+filtered = cv2.GaussianBlur(image, (5, 5), 0)
+hsv = cv2.cvtColor(filtered, cv2.COLOR_BGR2HSV)
 
-# Segment image into color clusters
-data = image.reshape(-1, 3).astype(np.float32)
-criteria = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 100, 0.2)
+# HSV ranges measured from 05.JPG
+colors = {
+    "Dark Green": ((77, 110, 35), (97, 255, 190)),
+    "Bright Green": ((55, 135, 70), (79, 255, 255)),
+    "Navy": ((97, 90, 0), (128, 255, 140)),
+    "Paper": ((8, 0, 100), (47, 105, 255)),
+}
 
-n_colors = 4
-compactness, labels, centers = cv2.kmeans(data, n_colors, None, criteria, 10, cv2.KMEANS_PP_CENTERS)
+kernel = cv2.getStructuringElement(
+    cv2.MORPH_ELLIPSE, (9, 9)
+)
 
-# Restore the spatial dimensions of cluster labels
-labels = labels.reshape(image.shape[:2])
+for name, (lower, upper) in colors.items():
 
-# Extract clusters while preserving original colors and textures
-images = [image]
-for i in range(n_colors):
-    result = np.zeros_like(image)
-    result[labels == i] = image[labels == i]
-    images.append(result)
+    # Select pixels belonging to the color range
+    mask = cv2.inRange(hsv, lower, upper)
 
-    # Save all cluster pixel values without truncation
-    content = f"Shape: {result.shape}\nDtype: {result.dtype}\n\n"
-    content += np.array2string(result, threshold=np.inf, max_line_width=200)
-    (output / f"cluster_{i}.txt").write_text(content, encoding="utf-8")
+    # Fill small gaps and remove isolated noise
+    mask = cv2.morphologyEx(
+        mask, cv2.MORPH_CLOSE, kernel
+    )
+    mask = cv2.morphologyEx(
+        mask, cv2.MORPH_OPEN, kernel
+    )
 
-# Display original image and segmented clusters
-windows = ("Original",) + tuple(str(i) for i in range(n_colors))
+    # Extract the largest colored shape.
+    # Paper is a background region, not a single object.
+    if name != "Paper":
+        contours, _ = cv2.findContours(
+            mask,
+            cv2.RETR_EXTERNAL,
+            cv2.CHAIN_APPROX_SIMPLE,
+        )
 
-for name, frame in zip(windows, images):
+        if not contours:
+            continue
+
+        largest = max(contours, key=cv2.contourArea)
+
+        mask = np.zeros(image.shape[:2], dtype=np.uint8)
+        cv2.drawContours(mask, [largest], -1, 255, -1)
+
+    # Preserve original image colors and textures
+    result = cv2.bitwise_and(image, image, mask=mask)
+
     cv2.namedWindow(name, cv2.WINDOW_NORMAL)
-    cv2.imshow(name, frame)
+    cv2.imshow(name, result)
 
 cv2.waitKey(0)
 cv2.destroyAllWindows()
