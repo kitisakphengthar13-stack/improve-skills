@@ -19,6 +19,9 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# Enable UTF-8 encoding for MSVC
+add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:/utf-8>")
+
 # Detect CUDA source files
 file(GLOB_RECURSE CUDA_FILES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/codes/*.cu"
