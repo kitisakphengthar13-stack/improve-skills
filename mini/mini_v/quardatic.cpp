@@ -4,6 +4,7 @@
 #include <print>
 #include <format>
 #include <ranges>
+#include <array>
 
 namespace qdt {
     // Quadratic calculation
@@ -37,13 +38,20 @@ namespace qdt {
 
     // Format real and complex roots
     std::string format(const Roots& roots) {
-        auto values = roots | std::views::transform([](const Complex& x) {
+        constexpr std::array subscripts{ "₁", "₂" };
+
+        auto values = std::views::iota(std::size_t{ 0 }, roots.size())
+            | std::views::transform([&](auto i) {
+            const auto& x = roots[i];
+
             if (x.imag() == 0) {
-                return std::format("{}", x.real());
+                return std::format("x{} = {}",
+                    subscripts.at(i), x.real());
             }
 
-            return std::format("{}{:+}i", x.real(), x.imag());
-            });
+            return std::format("x{} = {}{:+}i",
+                subscripts.at(i), x.real(), x.imag());
+                });
 
         return std::format("{:n:s}", values);
     }
