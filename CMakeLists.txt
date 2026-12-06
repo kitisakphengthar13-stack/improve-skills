@@ -14,22 +14,51 @@ endif()
 
 project(cpp_session LANGUAGES CXX)
 
+# C++ standard
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Global library directories
+# Detect CUDA source files
+file(GLOB_RECURSE CUDA_FILES CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/codes/*.cu"
+    "${CMAKE_CURRENT_SOURCE_DIR}/mini/*.cu"
+)
+
+# Enable CUDA only when required
+if(CUDA_FILES)
+    set(CMAKE_CUDA_STANDARD 20)
+    set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+    set(CMAKE_CUDA_EXTENSIONS OFF)
+    set(CMAKE_CUDA_ARCHITECTURES native)
+
+    enable_language(CUDA)
+    find_package(CUDAToolkit REQUIRED)
+endif()
+
+# Global vcpkg library directories
 set(VCPKG_DIR "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
 
 include_directories("${VCPKG_DIR}/include")
 
-link_directories(
-    "$<IF:$<CONFIG:Debug>,${VCPKG_DIR}/debug/lib,${VCPKG_DIR}/lib>"
+# Select library directory based on build configuration
+if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+    set(LIB_DIR "${VCPKG_DIR}/debug/lib")
+else()
+    set(LIB_DIR "${VCPKG_DIR}/lib")
+endif()
+
+# Discover and link installed libraries
+file(GLOB VCPKG_LIBS CONFIGURE_DEPENDS
+    "${LIB_DIR}/*.lib"
 )
+
+link_libraries(${VCPKG_LIBS})
 
 # Independent source files in codes/
 file(GLOB CODE_FILES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/codes/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/codes/*.cu"
 )
 
 foreach(CODE_FILE IN LISTS CODE_FILES)
@@ -40,6 +69,10 @@ foreach(CODE_FILE IN LISTS CODE_FILES)
     set_target_properties(code${CODE_NAME} PROPERTIES
         CXX_SCAN_FOR_MODULES OFF
     )
+
+    if(CODE_FILE MATCHES "\\.cu$")
+        target_link_libraries(code${CODE_NAME} PRIVATE CUDA::cudart)
+    endif()
 endforeach()
 
 # Independent projects in mini/
@@ -54,11 +87,13 @@ foreach(MINI_DIR IN LISTS MINI_DIRS)
 
         file(GLOB_RECURSE MINI_SOURCES CONFIGURE_DEPENDS
             "${MINI_DIR}/*.cpp"
+            "${MINI_DIR}/*.cu"
         )
 
         file(GLOB_RECURSE MINI_HEADERS CONFIGURE_DEPENDS
             "${MINI_DIR}/*.h"
             "${MINI_DIR}/*.hpp"
+            "${MINI_DIR}/*.cuh"
         )
 
         file(GLOB_RECURSE MINI_MODULES CONFIGURE_DEPENDS
@@ -75,6 +110,12 @@ foreach(MINI_DIR IN LISTS MINI_DIRS)
             "${MINI_DIR}"
         )
 
+        # Configure CUDA dependencies
+        if(MINI_SOURCES MATCHES "\\.cu(;|$)")
+            target_link_libraries(${MINI_NAME} PRIVATE CUDA::cudart)
+        endif()
+
+        # Configure C++ modules
         if(MINI_MODULES)
             target_sources(${MINI_NAME} PRIVATE
                 FILE_SET CXX_MODULES
