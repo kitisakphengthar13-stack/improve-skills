@@ -5,11 +5,11 @@
 
 namespace fs = std::filesystem;
 
-const fs::path root = fs::path(__FILE__).parent_path();
+const fs::path root = PROJECT_ROOT;
 
 int main() {
-    fs::path input = root / ".." / "data" / "input.txt";
-    fs::path output = root / ".." / "data" / "output.txt";
+    fs::path input = root / "data" / "input.txt";
+    fs::path output = root / "data" / "output.txt";
 
     // Copy original file
     fs::copy_file(input, output, fs::copy_options::overwrite_existing);

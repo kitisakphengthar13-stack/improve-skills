@@ -17,8 +17,11 @@ int main() {
 
     // Valarray: element-wise calculation
     std::valarray<int> va{ 10, 20, 30 };
+    std::valarray<int> scaled = va * 2;
     va += 2;
+    std::valarray<int> result = scaled * va;
     std::println("Valarray: {}", va);
+    std::println("Result: {}", result);
 
     // Span: non-owning view
     std::span<int> s(v);

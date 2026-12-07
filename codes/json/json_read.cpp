@@ -6,10 +6,10 @@
 namespace fs = std::filesystem;
 using json = nlohmann::json;
 
-const fs::path root = fs::path(__FILE__).parent_path();
+const fs::path root = PROJECT_ROOT;
 
 int main() {
-    fs::path path = root / ".." / "data" / "json.json";
+    fs::path path = root / "data" / "json.json";
 
     std::ifstream file(path);
     json data = json::parse(file);
