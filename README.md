@@ -1,105 +1,73 @@
 # Thermal System
 
-Thermal System is a practice project for integrating software components across language, process, storage, and network boundaries. A two-dimensional heat conduction problem serves as the computational workload.
+A system integration practice project connecting a C++ computational engine, Python applications, PostgreSQL, HTTP, and VPN networking through a two-dimensional heat conduction problem.
 
-The focus is not on building a production thermal simulation package. It is on understanding how a native C++ engine, Python applications, a relational database, and remote communication work together in a complete system.
+The project covers the complete data lifecycle: registering input files, requesting a simulation remotely, executing native code, storing results, and visualizing the numerical output.
 
-## Integration objectives
+## Technology stack
 
-| Area | Exercise |
+| Component | Technology |
 | --- | --- |
-| Native integration | Compile a C++23 engine and expose it to Python with pybind11. |
-| Data integration | Associate PNG, CSV, and TXT inputs with simulation runs and results in PostgreSQL. |
-| Service integration | Expose database queries, file downloads, and computation through HTTP endpoints. |
-| Network integration | Access the engine server across separate networks using WireGuard. |
-| Presentation | Retrieve numerical results and display them in Python with Matplotlib. |
+| Computational engine | C++23, pybind11 |
+| Build system | CMake, clang-cl, vcpkg |
+| HTTP service | FastAPI, Uvicorn |
+| Database | PostgreSQL, psycopg |
+| Client | Python, Requests, Matplotlib |
+| Network | WireGuard |
 
-The [architecture document](docs/architecture.md) describes the runtime components, database schema, data flow, and network boundaries.
+See [Architecture](docs/architecture.md) for component interfaces, the numerical model, database relationships, and network topology.
 
-## Repository layout
+## Project layout
 
 ```text
-thermal_system/
-    client/
-        main.py
-    server/
-        main.py
-        engine/
-            bindings.cpp
-            solver.cpp
-            solver.hpp
-        database/
-            schema.sql
-            seed.py
-        storage/
-            inputs/
-                png/
-                csv/
-                txt/
-            outputs/
-    network/
-        client.conf
-        server.conf
-    scripts/
-        generate_dataset.py
-    tests/
-    docs/
-        architecture.md
-    CMakeLists.txt
-    requirements.txt
-    vcpkg.json
+client/             Client application and visualization
+server/             HTTP service
+    engine/         C++ solver and Python bindings
+    database/       SQL schema and dataset registration
+    storage/        Input files and simulation results
+scripts/            Dataset generation
+network/            VPN configuration
+tests/              Solver and integration tests
+docs/               Architecture documentation
 ```
 
-## Development environment
+## Setup
 
-| Component | Configuration |
-| --- | --- |
-| Platform | Windows x64, Visual Studio |
-| Compiler | clang-cl, C++23 |
-| Build system | CMake 4.5.1 or later, Ninja |
-| Native dependency | pybind11 through vcpkg |
-| Python | 3.14 in the current development environment |
-| Database | PostgreSQL, TCP 5432 |
-| HTTP service | FastAPI and Uvicorn, TCP 522 |
+Run the following commands from the project root in Developer PowerShell.
 
-The CMake configuration references standalone vcpkg at `C:/vcpkg`. Native packages are installed in the project's `vcpkg_installed/` directory.
-
-## Local execution
-
-Run commands from the project root in Developer PowerShell.
-
-### Prepare the environment
-
-If the virtual environment has not been created, run `python -m venv .venv`. Install dependencies if they are not already available.
+### Dependencies
 
 ```powershell
+python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 vcpkg install --triplet x64-windows
 ```
 
-### Build and load the engine
+### Native engine
 
-Select x64 Release in Visual Studio and configure the CMake project. Build the existing Release configuration with:
+Use CMake 4.5.1 or later and clang-cl. Configure the x64 Release configuration in Visual Studio, then build:
 
 ```powershell
 cmake --build out/build/x64-release
 $env:PYTHONPATH = "$PWD\out\build\x64-release"
-python -c "import thermal_engine; print(thermal_engine.__file__)"
+python -c "import thermal_engine"
 ```
 
-The Python extension is compiled before use. A normal Release Python interpreter must not load the Debug extension linked against `python314_d.dll`.
+Use a Release extension compatible with the Python interpreter. Adjust the toolchain path in `CMakeLists.txt` if vcpkg is installed elsewhere.
 
-### Prepare the database
+### Database
 
-Create a database in PostgreSQL and execute `server/database/schema.sql` once against that database. The following connection string uses `thermal` and `postgres` as examples; use the actual database name, role, and password.
+Create a PostgreSQL database and execute [schema.sql](server/database/schema.sql) against it once.
+
+Set the connection string using the database credentials and register the sample inputs:
 
 ```powershell
 $env:DATABASE_URL = "postgresql://postgres:PASSWORD@127.0.0.1:5432/thermal"
 python server/database/seed.py
 ```
 
-The seed script registers the existing input files rather than storing their binary contents in PostgreSQL. The sample dataset consists of ten cases and thirty files. Generate it with `python scripts/generate_dataset.py` only if the inputs are missing or need to be regenerated before registration. Ensure `server/storage/outputs/` exists.
+The supplied dataset contains ten simulation cases, each with a PNG material mask, CSV temperature grid, and TXT parameter file. To recreate the sample inputs before registration, run `python scripts/generate_dataset.py`.
 
 ### Start the server
 
@@ -107,33 +75,33 @@ The seed script registers the existing input files rather than storing their bin
 python -m uvicorn main:app --app-dir server --host 127.0.0.1 --port 522
 ```
 
-The [API documentation](http://127.0.0.1:522/docs) provides an interactive interface for sending requests. The [health endpoint](http://127.0.0.1:522/api/health) checks database connectivity.
+API documentation: [http://127.0.0.1:522/docs](http://127.0.0.1:522/docs).
 
-## Run a simulation
+## Usage
 
-Open a second PowerShell terminal at the project root and activate the virtual environment.
+In a separate terminal with the virtual environment activated:
 
 ```powershell
-python client/main.py --url http://127.0.0.1:522/api list
-python client/main.py --url http://127.0.0.1:522/api files 1
-python client/main.py --url http://127.0.0.1:522/api download 1 geometry.png
-python client/main.py --url http://127.0.0.1:522/api run 1 --dt 0.001 --steps 500
-python client/main.py --url http://127.0.0.1:522/api view 1
+$api = "http://127.0.0.1:522/api"
+
+python client/main.py --url $api list
+python client/main.py --url $api files 1
+python client/main.py --url $api download 1 geometry.png
+python client/main.py --url $api run 1 --dt 0.001 --steps 500
+python client/main.py --url $api view 1
 ```
 
-The identifiers in these examples are not fixed. Use the dataset and file IDs returned by the listing commands and the result ID returned by the simulation request.
+Use the dataset and file IDs returned by the listing commands, and the result ID returned by the simulation request. The client displays the initial and final temperature fields and their temperature statistics.
 
-The client displays initial and final temperature fields on a shared color scale, together with maximum and mean temperature over time.
+## Remote access
 
-## Remote execution
+Configure the WireGuard peers using the templates in `network/`. Start the HTTP server with `--host 10.8.0.1` once the VPN interface is available.
 
-The next integration boundary is the network. Configure the routed LANs and WireGuard peers using the templates in `network/`. With the VPN active, bind Uvicorn to `10.8.0.1` instead of localhost.
+The client defaults to the VPN endpoint at `http://10.8.0.1:522/api`.
 
-The client already defaults to `http://10.8.0.1:522/api`. PostgreSQL remains accessible only from the server itself under the intended deployment configuration.
+## Tests
 
-## Verification
-
-With the database seeded and the Release extension available:
+With the engine importable, the database seeded, and the HTTP server running:
 
 ```powershell
 python -m pytest tests/test_solver.py tests/test_database.py
@@ -141,6 +109,4 @@ $env:TEST_API_URL = "http://127.0.0.1:522/api"
 python -m pytest tests/test_api.py
 ```
 
-The database test expects the original sample dataset. The API test requires a running server and writes a simulation result. Remote connectivity must be tested separately after VPN and firewall configuration.
-
-The project is a controlled integration exercise, not a public-facing service.
+The database test uses the ten-case sample dataset. The API test creates a simulation result.
