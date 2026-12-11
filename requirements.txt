@@ -1,0 +1,22 @@
+# HTTP Server and API
+fastapi
+uvicorn
+pydantic
+
+# HTTP Client
+requests
+
+# PostgreSQL Database
+psycopg[binary]
+
+# Numerical Data Processing
+numpy
+
+# Image Processing
+Pillow
+
+# Data Visualization
+matplotlib
+
+# Testing
+pytest
