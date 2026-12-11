@@ -3,118 +3,178 @@
 ## Runtime architecture
 
 ```mermaid
-%%{init: {"theme":"neutral","flowchart":{"curve":"linear"}}}%%
+%%{init: {"theme": "neutral", "flowchart": {"curve": "linear"}}}%%
 flowchart TB
-    Client["Client process<br/>Python and Matplotlib"]
-    subgraph Host["Engine server"]
-        subgraph Process["Python server process"]
+    Client["Python Client<br/>Requests and Matplotlib"]
+
+    subgraph Host["Server Host"]
+        subgraph Process["Python Server Process"]
             API["FastAPI"]
-            Engine["C++ thermal engine"]
-            API -->|pybind11| Engine
+            Binding["pybind11"]
+            Engine["C++ Thermal Engine"]
         end
-        DB[("PostgreSQL")]
-        FS["Input and output storage"]
-        API -->|SQL| DB
-        API -->|File I/O| FS
+
+        Database[("PostgreSQL")]
+        Storage[("File Storage")]
     end
-    Client -->|HTTP| API
+
+    HTTP["HTTP"]
+    PyCall["Python Call"]
+    NativeCall["Native Call"]
+    SQL["SQL"]
+    FileIO["File I/O"]
+
+    Client --> HTTP --> API
+    API --> PyCall --> Binding
+    Binding --> NativeCall --> Engine
+    API --> SQL --> Database
+    API --> FileIO --> Storage
 ```
 
-The Python server coordinates database queries, file access, and native computation. The C++ engine is loaded into the server process as a compiled Python extension. Clients access the system exclusively through the HTTP interface.
+The Python server coordinates database access, file operations, and numerical computation. The C++ engine runs within the Python server process through pybind11. The client communicates with the server through HTTP.
 
 | Interface | Data exchanged |
 | --- | --- |
-| HTTP | JSON requests and responses, binary file transfers |
-| SQL | Dataset identifiers, file references, run settings, and result metrics |
-| pybind11 | Material mask, temperature grid, physical coefficients, and numerical results |
-| Filesystem | PNG, CSV, TXT, and NPZ files |
+| HTTP | JSON requests, responses, and binary files |
+| SQL | Dataset references, simulation settings, and result metadata |
+| pybind11 | Numerical inputs and simulation results |
+| File I/O | PNG, CSV, TXT, and NPZ files |
 
 ## Input data
 
-Each dataset associates three input roles with a common simulation case.
+Each dataset contains three related input files representing a thermal simulation case.
 
 | Role | Format | Content |
 | --- | --- | --- |
-| Geometry | PNG | Material mask; nonzero pixels represent active cells |
-| Temperature | CSV | Initial temperature at each grid cell, in degrees Celsius |
-| Parameters | TXT | Thermal conductivity, density, specific heat, grid spacing, and boundary condition |
+| Geometry | PNG | Material mask |
+| Temperature | CSV | Initial temperature field in degrees Celsius |
+| Parameters | TXT | Material properties and simulation parameters |
 
-The sample dataset contains ten cases with 256 x 256 grids. Geometry and temperature dimensions must match. Physical parameters use SI units.
+The sample dataset consists of ten cases with 256 x 256 grids. Geometry and temperature grids must have matching dimensions.
+
+Nonzero pixels in the geometry mask represent material cells. Zero-valued pixels represent regions outside the material.
+
+### Physical parameters
+
+| Parameter | Description | Unit |
+| --- | --- | --- |
+| k | Thermal conductivity | W/(m K) |
+| rho | Material density | kg/m³ |
+| cp | Specific heat capacity | J/(kg K) |
+| dx | Horizontal grid spacing | m |
+| dy | Vertical grid spacing | m |
+| dt | Simulation time step | s |
+| steps | Number of time steps | Dimensionless |
 
 ## Numerical model
 
-The engine solves transient heat conduction in a material with uniform thermal properties and insulated boundaries.
+The C++ engine solves transient two-dimensional heat conduction using an explicit finite difference method.
 
-$$
-\frac{\partial T}{\partial t}
-= \alpha\left(\frac{\partial^2 T}{\partial x^2}
-+ \frac{\partial^2 T}{\partial y^2}\right),
-\qquad \alpha = \frac{k}{\rho c_p}
-$$
+### Governing equation
 
-The explicit finite difference update uses the temperature field from the previous time step:
+```text
+∂T/∂t = α(∂²T/∂x² + ∂²T/∂y²)
 
-$$
-T_{i,j}^{n+1}=T_{i,j}^{n}
-+r_x(T_{i,j-1}^{n}-2T_{i,j}^{n}+T_{i,j+1}^{n})
-+r_y(T_{i-1,j}^{n}-2T_{i,j}^{n}+T_{i+1,j}^{n})
-$$
+α = k / (ρ cp)
+```
 
-$$
-r_x=\frac{\alpha\Delta t}{\Delta x^2},
-\qquad
-r_y=\frac{\alpha\Delta t}{\Delta y^2},
-\qquad r_x+r_y\leq\frac{1}{2}
-$$
+The numerical method approximates spatial derivatives using a five-point stencil.
 
-The solver uses separate temperature buffers and rejects unstable time steps. Missing neighbors at external boundaries and internal voids contribute zero heat flux. Maximum and mean temperatures are evaluated over active material cells only.
+```text
+                    T(i-1,j)
+                        |
+                        |
+    T(i,j-1) ------- T(i,j) ------- T(i,j+1)
+                        |
+                        |
+                    T(i+1,j)
+```
+
+### Finite difference update
+
+```text
+T_next(i,j) = T(i,j)
+    + rx * [T(i,j-1) - 2T(i,j) + T(i,j+1)]
+    + ry * [T(i-1,j) - 2T(i,j) + T(i+1,j)]
+```
+
+### Numerical stability
+
+```text
+rx = α * dt / dx²
+ry = α * dt / dy²
+
+rx + ry <= 0.5
+```
+
+The solver rejects time steps that violate the stability condition.
+
+Separate temperature buffers preserve the previous temperature field during each update. External boundaries and internal voids are insulated by substituting the current cell temperature for missing neighboring cells.
+
+Maximum and mean temperatures are calculated over active material cells at every time step, including the initial state.
 
 ## Simulation lifecycle
 
 ```mermaid
-%%{init: {"theme":"neutral"}}%%
+%%{init: {"theme": "neutral"}}%%
 sequenceDiagram
-    participant C as Python client
-    participant S as FastAPI
-    participant D as PostgreSQL
-    participant F as Storage
-    participant E as C++ engine
+    participant Client as Python Client
+    participant API as FastAPI
+    participant DB as PostgreSQL
+    participant FS as File Storage
+    participant Engine as C++ Engine
 
-    C->>S: POST /api/simulations
-    S->>D: Select input references
-    D-->>S: File IDs and paths
-    S->>F: Read PNG, CSV, TXT
-    F-->>S: Input data
-    S->>E: solve()
-    E-->>S: Temperature field and statistics
-    S->>D: Insert run and input links
-    S->>F: Save NPZ archive
-    S->>D: Insert result and commit
-    S-->>C: Run ID, result ID, metrics
+    Client->>API: POST /api/simulations
+    API->>DB: Query input references
+    DB-->>API: File identifiers and paths
+    API->>FS: Load input files
+    FS-->>API: Geometry, temperature, parameters
+    API->>Engine: Execute thermal_engine.solve()
+    Engine-->>API: Numerical results
+    API->>DB: Insert simulation run and input references
+    API->>FS: Write NPZ archive
+    API->>DB: Insert result metadata and commit
+    API-->>Client: HTTP 201 with result metadata
 ```
 
-Python converts the input grids to flattened lists before invoking the native extension. pybind11 converts the lists to C++ vectors and releases the GIL during numerical computation.
+The server converts the input grids into flattened Python lists. pybind11 converts these lists into C++ vectors and releases the Python GIL during numerical computation.
 
-The simulation runs synchronously. The database records are committed after the output archive is written. If output persistence fails, the server attempts to remove the newly written file. Database and filesystem operations are not a single atomic transaction.
+The simulation executes synchronously. Database records are committed after the output archive has been written. If output persistence or transaction commit fails, the server attempts to remove the generated archive.
 
-The client retrieves the NPZ archive in a separate HTTP request. It contains the initial and final fields, material mask, simulation times, maximum temperatures, and mean temperatures.
+### Output data
+
+Simulation results are stored as compressed NumPy archives under `server/storage/outputs/`.
+
+| Field | Content |
+| --- | --- |
+| initial | Initial temperature grid |
+| final | Final temperature grid |
+| mask | Material mask |
+| times | Simulation timestamps |
+| maximum | Maximum material temperature at each time step |
+| mean | Mean material temperature at each time step |
+
+The client retrieves the archive using its result ID and displays the temperature fields and temperature history with Matplotlib.
 
 ## Relational model
 
 ```mermaid
-%%{init: {"theme":"neutral"}}%%
+%%{init: {"theme": "neutral"}}%%
 erDiagram
     direction TB
+
     datasets {
         BIGINT dataset_id PK
         TEXT name UK
     }
+
     input_files {
         BIGINT file_id PK
         BIGINT dataset_id FK
         TEXT input_role
         TEXT storage_path UK
     }
+
     simulation_runs {
         BIGINT run_id PK
         BIGINT dataset_id FK
@@ -122,17 +182,20 @@ erDiagram
         JSONB settings
         TIMESTAMPTZ created_at
     }
+
     run_inputs {
         BIGINT run_id PK, FK
         BIGINT file_id PK, FK
         BIGINT dataset_id FK
     }
+
     results {
         BIGINT result_id PK
         BIGINT run_id FK
         TEXT storage_path UK
         JSONB metrics
     }
+
     datasets ||..o{ input_files : contains
     datasets ||..o{ simulation_runs : has
     input_files ||--o{ run_inputs : references
@@ -140,57 +203,134 @@ erDiagram
     simulation_runs ||..o{ results : produces
 ```
 
-The junction table `run_inputs` records which input files were used in each simulation. The primary key is `(run_id, file_id)`. Two composite foreign keys enforce dataset consistency:
+PostgreSQL maintains the relationships between datasets, input files, simulation runs, and results. The actual input and output files remain in the filesystem.
 
-| Foreign key | Referenced key |
+The `run_inputs` junction table records the input files used by each simulation. Composite foreign keys prevent a simulation from referencing files belonging to another dataset.
+
+### Database constraints
+
+| Table | Constraint |
 | --- | --- |
-| `(dataset_id, run_id)` | `simulation_runs(dataset_id, run_id)` |
-| `(dataset_id, file_id)` | `input_files(dataset_id, file_id)` |
+| input_files | UNIQUE (dataset_id, input_role) |
+| input_files | UNIQUE (dataset_id, file_id) |
+| simulation_runs | UNIQUE (dataset_id, run_id) |
+| run_inputs | PRIMARY KEY (run_id, file_id) |
 
-The corresponding referenced pairs are unique, and `input_files(dataset_id, input_role)` is unique. Each successful API execution creates one result archive. Source files are assumed immutable after registration.
+| Composite foreign key | Referenced key |
+| --- | --- |
+| run_inputs(dataset_id, run_id) | simulation_runs(dataset_id, run_id) |
+| run_inputs(dataset_id, file_id) | input_files(dataset_id, file_id) |
+
+A dataset can be reused across multiple simulation runs. Each successful simulation request creates one result archive.
+
+Input files must remain unchanged after registration to preserve the relationship between historical simulations and their source data.
 
 ## Network architecture
 
+The remote deployment connects client and server hosts located on separate routed private networks. WireGuard provides an encrypted connection between the hosts.
+
 ```mermaid
-%%{init: {"theme":"neutral","flowchart":{"curve":"linear"}}}%%
+%%{init: {"theme": "neutral", "flowchart": {"curve": "linear"}}}%%
 flowchart LR
-    subgraph ClientLAN["Client LAN"]
-        C["Client host<br/>192.168.10.10"]
-        CV["WireGuard<br/>10.8.0.2"]
-        C --- CV
+    subgraph ClientLAN["Client Network"]
+        Client["Client Host<br/>192.168.10.10"]
     end
-    R["Routed network"]
-    subgraph ServerLAN["Server LAN"]
-        SV["WireGuard<br/>10.8.0.1"]
-        S["HTTP API<br/>TCP 522"]
-        SV --- S
+
+    Router["Router"]
+
+    subgraph ServerLAN["Server Network"]
+        Server["Server Host<br/>192.168.20.10"]
     end
-    CV --- R --- SV
+
+    Client ---|192.168.10.0/24| Router
+    Router ---|192.168.20.0/24| Server
 ```
 
-WireGuard carries HTTP traffic between the two private networks over UDP port 51820. The server's underlying network address is 192.168.20.10 in the example topology.
+### VPN communication
 
-| Service | Bind address |
-| --- | --- |
-| HTTP, local | 127.0.0.1:522 |
-| HTTP, VPN | 10.8.0.1:522 |
-| PostgreSQL | 127.0.0.1:5432 |
+```mermaid
+%%{init: {"theme": "neutral", "flowchart": {"curve": "linear"}}}%%
+flowchart LR
+    subgraph ClientHost["Client Host"]
+        Client["Python Client"]
+        ClientVPN["WireGuard<br/>10.8.0.2"]
+    end
 
-The two HTTP bindings are alternatives. Remote access requires reachable WireGuard peers and firewall rules allowing HTTP through the tunnel while keeping PostgreSQL private.
+    subgraph ServerHost["Server Host"]
+        ServerVPN["WireGuard<br/>10.8.0.1"]
+        API["FastAPI<br/>TCP 522"]
+        Database[("PostgreSQL<br/>TCP 5432")]
+    end
+
+    Client -->|HTTP| ClientVPN
+    ClientVPN -->|Encrypted UDP 51820| ServerVPN
+    ServerVPN -->|HTTP| API
+    API -->|SQL| Database
+```
+
+### Service endpoints
+
+| Service | Address | Protocol |
+| --- | --- | --- |
+| WireGuard | 192.168.20.10:51820 | UDP |
+| Remote HTTP | 10.8.0.1:522 | TCP |
+| Local HTTP | 127.0.0.1:522 | TCP |
+| PostgreSQL | 127.0.0.1:5432 | TCP |
+
+Local execution binds the HTTP service to loopback. Remote execution binds it to the server's WireGuard interface.
+
+The intended network configuration permits HTTP access through the VPN while restricting PostgreSQL access to the server host.
+
+WireGuard peer configuration templates are provided in `network/`.
 
 ## HTTP interface
 
 | Method | Endpoint | Response |
 | --- | --- | --- |
-| GET | `/api/health` | Connectivity status |
+| GET | `/api/health` | Database connectivity status |
 | GET | `/api/datasets` | Dataset records |
-| GET | `/api/datasets/{dataset_id}/files` | Input metadata |
+| GET | `/api/datasets/{dataset_id}/files` | Input file metadata |
 | GET | `/api/files/{file_id}/download` | Input file |
-| POST | `/api/simulations` | Run ID, result ID, metrics |
-| GET | `/api/simulations/{run_id}` | Run metadata |
-| GET | `/api/simulations/{run_id}/results` | Result metadata |
+| POST | `/api/simulations` | Simulation result metadata |
+| GET | `/api/simulations/{run_id}` | Simulation run metadata |
+| GET | `/api/simulations/{run_id}/results` | Result records |
 | GET | `/api/results/{result_id}/download` | NPZ archive |
 
-The simulation request contains `dataset_id`, `dt`, and `steps`. Successful execution returns HTTP 201. Invalid solver parameters return HTTP 422 when caught by the server. Missing file or run references return HTTP 404.
+### Simulation request
 
-The service assumes trusted clients. Application authentication, background job scheduling, and resource quotas are not implemented.
+```http
+POST /api/simulations
+Content-Type: application/json
+```
+
+```json
+{
+    "dataset_id": 1,
+    "dt": 0.001,
+    "steps": 500
+}
+```
+
+### Simulation response
+
+The server returns HTTP 201 with the following structure:
+
+```text
+run_id
+result_id
+metrics
+    maximum
+    mean
+    duration
+```
+
+### Error responses
+
+| Status | Condition |
+| --- | --- |
+| 404 | Requested dataset inputs, files, runs, or results are unavailable |
+| 422 | Request validation fails or the solver rejects its input parameters |
+
+## System constraints
+
+The service executes simulations synchronously and assumes trusted clients within a controlled network. Application-level authentication, background job scheduling, and computational resource quotas are not implemented.
