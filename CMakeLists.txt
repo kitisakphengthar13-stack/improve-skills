@@ -1,5 +1,12 @@
 cmake_minimum_required(VERSION 4.5.1)
 
+# Use clang-cl (must be set before project())
+if(NOT CMAKE_CXX_COMPILER)
+    find_program(CLANG_CL_EXECUTABLE NAMES clang-cl REQUIRED)
+    set(CMAKE_C_COMPILER   "${CLANG_CL_EXECUTABLE}")
+    set(CMAKE_CXX_COMPILER "${CLANG_CL_EXECUTABLE}")
+endif()
+
 # Detect vcpkg from PATH
 if(NOT CMAKE_TOOLCHAIN_FILE)
     find_program(VCPKG_EXECUTABLE NAMES vcpkg REQUIRED)
@@ -15,27 +22,45 @@ project(cpp_session LANGUAGES CXX)
 # Project root for shared data files
 add_compile_definitions(PROJECT_ROOT="${CMAKE_CURRENT_SOURCE_DIR}")
 
-# C++ standard
+# Standards per language:
+#   .cpp -> C++23 (clang-cl)
+#   .cu  -> C++20 (nvcc; C++23 is often problematic with nvcc)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
-# Enable UTF-8 encoding for MSVC
+set(CMAKE_CUDA_STANDARD 20)
+set(CMAKE_CUDA_STANDARD_REQUIRED ON)
+set(CMAKE_CUDA_EXTENSIONS OFF)
+
+# Enable UTF-8 encoding (clang-cl accepts MSVC-style flags)
 add_compile_options("$<$<COMPILE_LANGUAGE:CXX>:/utf-8>")
 
 # Detect CUDA source files
 file(GLOB_RECURSE CUDA_FILES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/codes/*.cu"
     "${CMAKE_CURRENT_SOURCE_DIR}/mini/*.cu"
+    "${CMAKE_CURRENT_SOURCE_DIR}/practice/*.cu"
 )
 
 # Enable CUDA only when required
+# Note: nvcc on Windows only supports cl.exe as host compiler,
+# so .cu files go through nvcc + MSVC, while .cpp files use clang-cl.
 if(CUDA_FILES)
-    set(CMAKE_CUDA_STANDARD 20)
-    set(CMAKE_CUDA_STANDARD_REQUIRED ON)
-    set(CMAKE_CUDA_EXTENSIONS OFF)
     set(CMAKE_CUDA_ARCHITECTURES native)
+
+    # Force nvcc to use MSVC cl.exe as host compiler (not clang-cl)
+    if(NOT CMAKE_CUDA_HOST_COMPILER)
+        find_program(MSVC_CL_EXECUTABLE NAMES cl REQUIRED)
+        set(CMAKE_CUDA_HOST_COMPILER "${MSVC_CL_EXECUTABLE}")
+    endif()
+
+    # nvcc passes these to cl.exe; CCCL (thrust/cub) requires the conforming preprocessor
+    add_compile_options(
+        "$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=/utf-8>"
+        "$<$<COMPILE_LANGUAGE:CUDA>:-Xcompiler=/Zc:preprocessor>"
+    )
 
     enable_language(CUDA)
     find_package(CUDAToolkit REQUIRED)
@@ -86,66 +111,53 @@ foreach(CODE_FILE IN LISTS CODE_FILES)
     endif()
 endforeach()
 
-# Independent projects in mini/
-file(GLOB MINI_DIRS CONFIGURE_DEPENDS
-    LIST_DIRECTORIES true
-    "${CMAKE_CURRENT_SOURCE_DIR}/mini/*"
-)
-
-foreach(MINI_DIR IN LISTS MINI_DIRS)
-    if(NOT IS_DIRECTORY "${MINI_DIR}")
-        continue()
-    endif()
-
-    get_filename_component(MINI_NAME "${MINI_DIR}" NAME)
-
-    # Source files
-    file(GLOB_RECURSE MINI_SOURCES CONFIGURE_DEPENDS
-        "${MINI_DIR}/*.cpp"
-        "${MINI_DIR}/*.cu"
+# Independent projects: one subfolder = one executable
+function(add_project_dirs ROOT_NAME)
+    file(GLOB PROJECT_DIRS CONFIGURE_DEPENDS
+        LIST_DIRECTORIES true
+        "${CMAKE_CURRENT_SOURCE_DIR}/${ROOT_NAME}/*"
     )
 
-    # Header files
-    file(GLOB_RECURSE MINI_HEADERS CONFIGURE_DEPENDS
-        "${MINI_DIR}/*.h"
-        "${MINI_DIR}/*.hpp"
-        "${MINI_DIR}/*.cuh"
-    )
+    foreach(PROJECT_DIR IN LISTS PROJECT_DIRS)
+        if(NOT IS_DIRECTORY "${PROJECT_DIR}")
+            continue()
+        endif()
 
-    # C++ module interfaces
-    file(GLOB_RECURSE MINI_MODULES CONFIGURE_DEPENDS
-        "${MINI_DIR}/*.ixx"
-        "${MINI_DIR}/*.cppm"
-    )
+        get_filename_component(PROJECT_NAME_ "${PROJECT_DIR}" NAME)
 
-    # Skip directories without compilable files
-    if(NOT MINI_SOURCES AND NOT MINI_MODULES)
-        continue()
-    endif()
-
-    add_executable(${MINI_NAME}
-        ${MINI_SOURCES}
-        ${MINI_HEADERS}
-    )
-
-    target_include_directories(${MINI_NAME} PRIVATE
-        "${MINI_DIR}"
-    )
-
-    # CUDA dependencies
-    if(MINI_SOURCES MATCHES "\\.cu(;|$)")
-        target_link_libraries(${MINI_NAME} PRIVATE CUDA::cudart)
-    endif()
-
-    # C++ modules
-    if(MINI_MODULES)
-        target_sources(${MINI_NAME} PRIVATE
-            FILE_SET CXX_MODULES
-            FILES ${MINI_MODULES}
+        # Source files
+        file(GLOB_RECURSE PROJECT_SOURCES CONFIGURE_DEPENDS
+            "${PROJECT_DIR}/*.cpp"
+            "${PROJECT_DIR}/*.cu"
         )
 
-        set_target_properties(${MINI_NAME} PROPERTIES
-            CXX_SCAN_FOR_MODULES ON
+        # Header files
+        file(GLOB_RECURSE PROJECT_HEADERS CONFIGURE_DEPENDS
+            "${PROJECT_DIR}/*.h"
+            "${PROJECT_DIR}/*.hpp"
+            "${PROJECT_DIR}/*.cuh"
         )
-    endif()
-endforeach()
+
+        # Skip directories without compilable files
+        if(NOT PROJECT_SOURCES)
+            continue()
+        endif()
+
+        add_executable(${PROJECT_NAME_}
+            ${PROJECT_SOURCES}
+            ${PROJECT_HEADERS}
+        )
+
+        target_include_directories(${PROJECT_NAME_} PRIVATE
+            "${PROJECT_DIR}"
+        )
+
+        # CUDA dependencies
+        if(PROJECT_SOURCES MATCHES "\\.cu(;|$)")
+            target_link_libraries(${PROJECT_NAME_} PRIVATE CUDA::cudart)
+        endif()
+    endforeach()
+endfunction()
+
+add_project_dirs(mini)
+add_project_dirs(practice)
