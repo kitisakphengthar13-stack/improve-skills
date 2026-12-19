@@ -1,0 +1,28 @@
+# Python environment and caches
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+
+# Visual Studio and CMake build output
+/.vs/
+/out/
+/build/
+/server/engine/build/
+CMakeUserPresets.json
+
+# Native dependencies and binaries
+/vcpkg_installed/
+*.pyd
+*.so
+
+# Generated simulation results
+/server/storage/outputs/*
+!/server/storage/outputs/.gitkeep
+/result_*.npz
+
+# Local credentials and VPN keys
+.env
+.env.*
+!.env.example
+*.key
