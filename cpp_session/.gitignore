@@ -1,0 +1,64 @@
+# IDE settings
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.VC.db
+*.VC.opendb
+
+# Build directories
+out/
+build/
+cmake-build-*/
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+CTestTestfile.cmake
+Testing/
+CMakeUserPresets.json
+
+# Ninja generated files
+build.ninja
+rules.ninja
+.ninja_deps
+.ninja_log
+
+# Compiled binaries
+*.exe
+*.dll
+*.lib
+*.obj
+*.o
+*.a
+*.so
+*.dylib
+
+# Debug symbols
+*.pdb
+*.idb
+*.ilk
+*.ipch
+
+# Compiled modules
+*.ifc
+*.pcm
+*.gcm
+*.bmi
+
+# vcpkg generated dependencies
+vcpkg_installed/
+
+# Temporary files
+*.tmp
+*.log
+*.bak
+*.swp
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
