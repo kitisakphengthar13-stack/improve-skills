@@ -1,0 +1,6 @@
+*.py linguist-language=Python linguist-detectable
+*.cpp linguist-language=C++ linguist-detectable
+*.hpp linguist-language=C++ linguist-detectable
+*.cu linguist-language=Cuda linguist-detectable
+
+python_session/library_session/_cython/original/forloop.c linguist-generated
