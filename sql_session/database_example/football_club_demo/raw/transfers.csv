@@ -1,0 +1,4 @@
+transfer_id,player_id,season_id,from_club_id,to_club_id,transfer_date,fee_gbp
+TR001,P012,2026-27,NFC,RVC,2026-07-05,2300000
+TR002,P013,2026-27,WFC,NFC,2026-07-08,1800000
+TR003,P016,2026-27,AFC,NFC,2026-07-10,600000

@@ -1,0 +1,233 @@
+[
+  {
+    "tactic_id": "T25",
+    "club_id": "NFC",
+    "season_id": "2025-26",
+    "tactic_name": "High Press",
+    "formation": "4-2-3-1",
+    "pressing": "HIGH",
+    "notes_file": "high_press.txt",
+    "slots": [
+      {
+        "slot_code": "GK",
+        "role_name": "Goalkeeper",
+        "x_pct": 50,
+        "y_pct": 8
+      },
+      {
+        "slot_code": "LB",
+        "role_name": "Full-back",
+        "x_pct": 13,
+        "y_pct": 26
+      },
+      {
+        "slot_code": "LCB",
+        "role_name": "Centre-back",
+        "x_pct": 38,
+        "y_pct": 24
+      },
+      {
+        "slot_code": "RCB",
+        "role_name": "Centre-back",
+        "x_pct": 62,
+        "y_pct": 24
+      },
+      {
+        "slot_code": "RB",
+        "role_name": "Full-back",
+        "x_pct": 87,
+        "y_pct": 26
+      },
+      {
+        "slot_code": "LDM",
+        "role_name": "Holding midfielder",
+        "x_pct": 36,
+        "y_pct": 45
+      },
+      {
+        "slot_code": "RDM",
+        "role_name": "Ball-winning midfielder",
+        "x_pct": 64,
+        "y_pct": 45
+      },
+      {
+        "slot_code": "LW",
+        "role_name": "Winger",
+        "x_pct": 15,
+        "y_pct": 70
+      },
+      {
+        "slot_code": "CAM",
+        "role_name": "Playmaker",
+        "x_pct": 50,
+        "y_pct": 68
+      },
+      {
+        "slot_code": "RW",
+        "role_name": "Winger",
+        "x_pct": 85,
+        "y_pct": 70
+      },
+      {
+        "slot_code": "ST",
+        "role_name": "Pressing forward",
+        "x_pct": 50,
+        "y_pct": 90
+      }
+    ]
+  },
+  {
+    "tactic_id": "T26",
+    "club_id": "NFC",
+    "season_id": "2026-27",
+    "tactic_name": "High Press",
+    "formation": "4-2-3-1",
+    "pressing": "HIGH",
+    "notes_file": "high_press.txt",
+    "slots": [
+      {
+        "slot_code": "GK",
+        "role_name": "Goalkeeper",
+        "x_pct": 50,
+        "y_pct": 8
+      },
+      {
+        "slot_code": "LB",
+        "role_name": "Full-back",
+        "x_pct": 13,
+        "y_pct": 26
+      },
+      {
+        "slot_code": "LCB",
+        "role_name": "Centre-back",
+        "x_pct": 38,
+        "y_pct": 24
+      },
+      {
+        "slot_code": "RCB",
+        "role_name": "Centre-back",
+        "x_pct": 62,
+        "y_pct": 24
+      },
+      {
+        "slot_code": "RB",
+        "role_name": "Full-back",
+        "x_pct": 87,
+        "y_pct": 26
+      },
+      {
+        "slot_code": "LDM",
+        "role_name": "Holding midfielder",
+        "x_pct": 36,
+        "y_pct": 45
+      },
+      {
+        "slot_code": "RDM",
+        "role_name": "Ball-winning midfielder",
+        "x_pct": 64,
+        "y_pct": 45
+      },
+      {
+        "slot_code": "LW",
+        "role_name": "Winger",
+        "x_pct": 15,
+        "y_pct": 70
+      },
+      {
+        "slot_code": "CAM",
+        "role_name": "Playmaker",
+        "x_pct": 50,
+        "y_pct": 68
+      },
+      {
+        "slot_code": "RW",
+        "role_name": "Winger",
+        "x_pct": 85,
+        "y_pct": 70
+      },
+      {
+        "slot_code": "ST",
+        "role_name": "Pressing forward",
+        "x_pct": 50,
+        "y_pct": 90
+      }
+    ]
+  },
+  {
+    "tactic_id": "T_DRAFT",
+    "club_id": "NFC",
+    "season_id": "2026-27",
+    "tactic_name": "Experimental 4-4-2",
+    "formation": "4-4-2",
+    "pressing": "MEDIUM",
+    "notes_file": "draft_notes.txt",
+    "slots": [
+      {
+        "slot_code": "GK",
+        "role_name": "Goalkeeper",
+        "x_pct": 50,
+        "y_pct": 8
+      },
+      {
+        "slot_code": "LB",
+        "role_name": "Full-back",
+        "x_pct": 13,
+        "y_pct": 26
+      },
+      {
+        "slot_code": "LCB",
+        "role_name": "Centre-back",
+        "x_pct": 38,
+        "y_pct": 24
+      },
+      {
+        "slot_code": "RCB",
+        "role_name": "Centre-back",
+        "x_pct": 62,
+        "y_pct": 24
+      },
+      {
+        "slot_code": "RB",
+        "role_name": "Full-back",
+        "x_pct": 87,
+        "y_pct": 26
+      },
+      {
+        "slot_code": "LM",
+        "role_name": "Wide midfielder",
+        "x_pct": 15,
+        "y_pct": 52
+      },
+      {
+        "slot_code": "LCM",
+        "role_name": "Central midfielder",
+        "x_pct": 38,
+        "y_pct": 50
+      },
+      {
+        "slot_code": "RCM",
+        "role_name": "Central midfielder",
+        "x_pct": 62,
+        "y_pct": 50
+      },
+      {
+        "slot_code": "RM",
+        "role_name": "Wide midfielder",
+        "x_pct": 85,
+        "y_pct": 52
+      },
+      {
+        "slot_code": "LS",
+        "role_name": "Forward",
+        "x_pct": 36,
+        "y_pct": 85
+      },
+      {
+        "slot_code": "RS",
+        "role_name": "Forward",
+        "x_pct": 64,
+        "y_pct": 85
+      }
+    ]
+  }
+]

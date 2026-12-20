@@ -1,0 +1,5 @@
+lot_code,product_code,production_date,quantity
+L001,P01,2026-11-20,100
+L002,P02,2026-11-21,120
+L003,P01,2026-11-22,80
+L004,P03,2026-11-23,150

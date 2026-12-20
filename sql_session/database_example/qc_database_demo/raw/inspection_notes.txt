@@ -1,0 +1,4 @@
+inspection_code|note
+I003|Ink missing near edge
+I012|Two defect types observed
+I016|Final sample accepted

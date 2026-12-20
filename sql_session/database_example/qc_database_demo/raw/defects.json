@@ -1,0 +1,48 @@
+{
+  "defect_types": [
+    {
+      "defect_code": "D01",
+      "description": "Missing ink"
+    },
+    {
+      "defect_code": "D02",
+      "description": "Registration shift"
+    },
+    {
+      "defect_code": "D03",
+      "description": "Smudge"
+    }
+  ],
+  "findings": [
+    {
+      "inspection_code": "I003",
+      "defect_code": "D01",
+      "quantity": 1
+    },
+    {
+      "inspection_code": "I006",
+      "defect_code": "D02",
+      "quantity": 1
+    },
+    {
+      "inspection_code": "I009",
+      "defect_code": "D03",
+      "quantity": 1
+    },
+    {
+      "inspection_code": "I012",
+      "defect_code": "D01",
+      "quantity": 1
+    },
+    {
+      "inspection_code": "I012",
+      "defect_code": "D02",
+      "quantity": 2
+    },
+    {
+      "inspection_code": "I015",
+      "defect_code": "D02",
+      "quantity": 1
+    }
+  ]
+}
