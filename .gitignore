@@ -2,3 +2,11 @@
 /lightweight_session/
 /react_session/
 /vanillaJS_session/
+
+# Visual Studio 2026
+.vs/
+*.user
+*.suo
+*.rsuser
+*.userosscache
+*.sln.docstates
