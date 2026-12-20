@@ -1,0 +1,12 @@
+*.py linguist-language=Python linguist-detectable
+*.cpp linguist-language=C++ linguist-detectable
+*.hpp linguist-language=C++ linguist-detectable
+*.cu linguist-language=Cuda linguist-detectable
+*.sql linguist-language=SQL linguist-detectable
+CMakeLists.txt linguist-language=CMake linguist-detectable
+
+cpp_session/CMakePresets.json linguist-language=JSON linguist-detectable
+thermal_system/vcpkg.json linguist-language=JSON linguist-detectable
+thermal_system/network/*.conf linguist-language=INI linguist-detectable
+
+python_session/library_session/_cython/original/forloop.c linguist-generated
