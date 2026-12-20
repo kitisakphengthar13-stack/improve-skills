@@ -4,7 +4,7 @@
 using tensor::Tensor;
 
 int main() {
-    Tensor t(10, 3, 255, 255);
+    Tensor t(1'000, 3, 255, 255);
 
     // Initialize tensor elements
     for (std::size_t i = 0; i < t.numel(); ++i) {
