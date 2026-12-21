@@ -62,6 +62,7 @@
 */
 
 // CUDA Runtime
+#include "reduction.hpp"
 #include <cuda_runtime.h>
 
 // Utilities and system includes
@@ -103,8 +104,7 @@ const char *getReduceTypeString(const ReduceType type)
 ////////////////////////////////////////////////////////////////////////////////
 // Program main
 ////////////////////////////////////////////////////////////////////////////////
-int main(int argc, char **argv)
-{
+int reduction::run(int argc, char** argv) {
     printf("%s Starting...\n\n", argv[0]);
 
     char *typeInput = 0;
@@ -154,6 +154,7 @@ int main(int argc, char **argv)
     }
 
     printf(bResult ? "Test passed\n" : "Test failed!\n");
+    return bResult ? 0 : 1;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

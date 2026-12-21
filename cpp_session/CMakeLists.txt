@@ -125,6 +125,12 @@ function(add_project_dirs ROOT_NAME)
 
         get_filename_component(PROJECT_NAME_ "${PROJECT_DIR}" NAME)
 
+        # Use project-specific build configuration when present
+        if(EXISTS "${PROJECT_DIR}/CMakeLists.txt")
+            add_subdirectory("${PROJECT_DIR}")
+            continue()
+        endif()
+
         # Source files
         file(GLOB_RECURSE PROJECT_SOURCES CONFIGURE_DEPENDS
             "${PROJECT_DIR}/*.cpp"

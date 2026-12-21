@@ -31,6 +31,7 @@
  * See supplied whitepaper for more explanations.
  */
 
+#include "black_scholes.hpp"
 #include <helper_cuda.h>      // helper functions CUDA error checking and initialization
 #include <helper_functions.h> // helper functions for string parsing
 
@@ -76,8 +77,7 @@ const float VOLATILITY = 0.30f;
 ////////////////////////////////////////////////////////////////////////////////
 // Main program
 ////////////////////////////////////////////////////////////////////////////////
-int main(int argc, char **argv)
-{
+int black_scholes::run(int argc, char** argv) {
     // Start logs
     printf("[%s] - Starting...\n", argv[0]);
 
@@ -236,11 +236,11 @@ int main(int argc, char **argv)
 
     if (L1norm > 1e-6) {
         printf("Test failed!\n");
-        exit(EXIT_FAILURE);
+        return EXIT_FAILURE;
     }
 
     printf("\nNOTE: The CUDA Samples are not meant for performance measurements. "
            "Results may vary when GPU Boost is enabled.\n\n");
     printf("Test passed\n");
-    exit(EXIT_SUCCESS);
+    return EXIT_SUCCESS;
 }

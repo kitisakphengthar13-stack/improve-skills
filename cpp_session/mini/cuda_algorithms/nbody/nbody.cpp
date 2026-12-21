@@ -25,6 +25,7 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#include "nbody.hpp"
 #include <helper_gl.h>
 #if defined(WIN32) || defined(_WIN32) || defined(WIN64) || defined(_WIN64)
 #include <GL/wglew.h>
@@ -993,8 +994,7 @@ void showHelp()
 ////////////////////////////////////////////////////////////////////////////////
 // Program main
 ////////////////////////////////////////////////////////////////////////////////
-int main(int argc, char **argv)
-{
+int nbody::run(int argc, char** argv) {
     bool bTestResults = true;
 
 #if defined(__linux__)
@@ -1040,7 +1040,7 @@ int main(int argc, char **argv)
             printf("Error: \"number of CUDA devices\" specified %d is invalid.  Value "
                    "should be >= 1\n",
                    numDevsRequested);
-            exit(bTestResults ? EXIT_SUCCESS : EXIT_FAILURE);
+            return bTestResults ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         else {
             printf("number of CUDA devices  = %d\n", numDevsRequested);
@@ -1053,7 +1053,7 @@ int main(int argc, char **argv)
 
     if (numDevsAvailable < numDevsRequested) {
         printf("Error: only %d Devices available, %d requested.  Exiting.\n", numDevsAvailable, numDevsRequested);
-        exit(EXIT_FAILURE);
+        return EXIT_FAILURE;
     }
 
     if (numDevsRequested > 1) {
@@ -1123,7 +1123,7 @@ int main(int argc, char **argv)
 
         if (numDevsRequested > 1) {
             printf("MultiGPU n-body requires CUDA 4.0 or later\n");
-            exit(EXIT_SUCCESS);
+            return EXIT_SUCCESS;
         }
 
 #endif
@@ -1131,7 +1131,7 @@ int main(int argc, char **argv)
         // Initialize devices
         if (numDevsRequested > 1 && customGPU) {
             printf("You can't use --numdevices and --device at the same time.\n");
-            exit(EXIT_SUCCESS);
+            return EXIT_SUCCESS;
         }
 
         if (customGPU || numDevsRequested == 1) {
@@ -1151,7 +1151,7 @@ int main(int argc, char **argv)
 
                     if (!props.canMapHostMemory) {
                         fprintf(stderr, "Device %d cannot map host memory!\n", devID);
-                        exit(EXIT_SUCCESS);
+                        return EXIT_SUCCESS;
                     }
 
                     checkCudaErrors(cudaSetDevice(i));
@@ -1160,7 +1160,7 @@ int main(int argc, char **argv)
                     fprintf(stderr,
                             "This CUDART version does not support "
                             "<cudaDeviceProp.canMapHostMemory> field\n");
-                    exit(EXIT_SUCCESS);
+                    return EXIT_SUCCESS;
 #endif
                 }
             }
@@ -1178,7 +1178,7 @@ int main(int argc, char **argv)
             fprintf(stderr,
                     "One or more of the requested devices does not support double "
                     "precision floating-point\n");
-            exit(EXIT_SUCCESS);
+            return EXIT_SUCCESS;
         }
     }
 
@@ -1224,7 +1224,7 @@ int main(int argc, char **argv)
             printf("Error: \"number of bodies\" specified %d is invalid.  Value should "
                    "be >= 1\n",
                    numBodies);
-            exit(bTestResults ? EXIT_SUCCESS : EXIT_FAILURE);
+            return bTestResults ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         else if (numBodies % blockSize) {
             int newNumBodies = ((numBodies / blockSize) + 1) * blockSize;
@@ -1361,5 +1361,5 @@ int main(int argc, char **argv)
     }
 
     finalize();
-    exit(bTestResults ? EXIT_SUCCESS : EXIT_FAILURE);
+    return bTestResults ? EXIT_SUCCESS : EXIT_FAILURE;
 }

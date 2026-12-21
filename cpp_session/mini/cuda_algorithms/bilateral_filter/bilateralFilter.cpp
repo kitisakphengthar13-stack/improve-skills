@@ -48,6 +48,7 @@
 
 */
 
+#include "bilateral_filter.hpp"
 #include <math.h>
 
 // OpenGL Graphics includes
@@ -602,8 +603,7 @@ void printHelp()
 ////////////////////////////////////////////////////////////////////////////////
 // Program main
 ////////////////////////////////////////////////////////////////////////////////
-int main(int argc, char **argv)
-{
+int bilateral_filter::run(int argc, char** argv) {
     // start logs
     int   devID;
     char *ref_file = NULL;
@@ -639,7 +639,7 @@ int main(int argc, char **argv)
         // Running CUDA kernels (bilateralfilter) in Benchmarking mode
         g_TotalErrors += runBenchmark(argc, argv);
 
-        exit(g_TotalErrors == 0 ? EXIT_SUCCESS : EXIT_FAILURE);
+        return g_TotalErrors == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
     }
     else if (checkCmdLineFlag(argc, (const char **)argv, "radius")
              || checkCmdLineFlag(argc, (const char **)argv, "passes")) {
@@ -647,7 +647,7 @@ int main(int argc, char **argv)
         // the filter kernel
         g_TotalErrors += runSingleTest(ref_file, argv[0]);
 
-        exit(g_TotalErrors == 0 ? EXIT_SUCCESS : EXIT_FAILURE);
+        return g_TotalErrors == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
     }
     else {
         // Default mode running with OpenGL visualization and in automatic mode
@@ -679,4 +679,5 @@ int main(int argc, char **argv)
         // Main OpenGL loop that will run visualization for every vsync
         glutMainLoop();
     }
+    return 0;
 }
