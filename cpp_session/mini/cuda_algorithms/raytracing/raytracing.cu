@@ -1,3 +1,4 @@
+#include "raytracing.hpp"
 #include <iostream>
 #include <string>
 #include <curand_kernel.h>
@@ -165,9 +166,10 @@ __global__ void render(Vec3* fb, int max_x, int max_y, int ns, Camera **cam, Ent
     fb[pixel_index] = col;
 }
 
-int main(int argc, char* argv[]) {
+int raytracing::run(int argc, char** argv) {
     if (argc < 5) {
         std::cerr << "Usage: " << argv[0] << " [WIDTH] [HEIGHT] [BOUNCES] [OUTPUT FILENAME]" << std::endl;
+        return 1;
     }
     int nx = std::stoi(std::string(argv[1]));
     int ny = std::stoi(std::string(argv[2]));
@@ -244,4 +246,5 @@ int main(int argc, char* argv[]) {
     checkCudaErrors(cudaFree(elist));
     checkCudaErrors(cudaFree(d_rand_state));
     checkCudaErrors(cudaFree(image));
+    return 0;
 }

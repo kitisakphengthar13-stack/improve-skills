@@ -4,6 +4,7 @@
  *  Don't flicketh without due credit.
  */
  
+#include "image_processing.hpp"
  #include<stdio.h>
  #include<stdlib.h>
  #include<math.h>
@@ -50,7 +51,7 @@
 	 
 	 
  }
- Converts image to negative
+ // Converts image to negative
  __global__ void negative(rawbyte* image, rawbyte* grey, int width, int height)
  {
 	int x = blockIdx.x*blockDim.x + threadIdx.x;
@@ -82,8 +83,7 @@
  }
  
  
- int main(int argc, char **argv)
- {
+ int image_processing::run(int argc, char** argv) {
 	int width, height, n = 3;  //WORKS WITH ONLY RGB: TODO, modify ASAP for sRGB
 	scanf("%d%d",&width,&height);
 	 
@@ -91,7 +91,7 @@
 	if(argc != 2)
 	{
 		printf("Usage:\t<executable> <input image>\n");
-		exit(-1);
+		return -1;
 	}
 	in = loadImage(argv[1],width,height,n);
 	out = (rawbyte*)malloc(n*width*height*sizeof(rawbyte));
@@ -106,4 +106,5 @@
  
 	cudaFree(din);
 	cudaFree(dout);
+	return 0;
  }

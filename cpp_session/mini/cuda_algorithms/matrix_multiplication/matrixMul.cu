@@ -40,6 +40,7 @@
  */
 
 // System includes
+#include "matrix_multiplication.hpp"
 #include <assert.h>
 #include <stdio.h>
 
@@ -288,8 +289,7 @@ int MatrixMultiply(int argc, char **argv, int block_size, const dim3 &dimsA, con
 /**
  * Program main
  */
-int main(int argc, char **argv)
-{
+int matrix_multiplication::run(int argc, char** argv) {
     printf("[Matrix Multiply Using CUDA] - Starting...\n");
 
     if (checkCmdLineFlag(argc, (const char **)argv, "help") || checkCmdLineFlag(argc, (const char **)argv, "?")) {
@@ -299,7 +299,7 @@ int main(int argc, char **argv)
         printf("  Note: Outer matrix dimensions of A & B matrices"
                " must be equal.\n");
 
-        exit(EXIT_SUCCESS);
+        return EXIT_SUCCESS;
     }
 
     // This will pick the best possible CUDA capable device, otherwise
@@ -333,7 +333,7 @@ int main(int argc, char **argv)
 
     if (dimsA.x != dimsB.y) {
         printf("Error: outer matrix dimensions must be equal. (%d != %d)\n", dimsA.x, dimsB.y);
-        exit(EXIT_FAILURE);
+        return EXIT_FAILURE;
     }
 
     printf("MatrixA(%d,%d), MatrixB(%d,%d)\n", dimsA.x, dimsA.y, dimsB.x, dimsB.y);
@@ -346,5 +346,5 @@ int main(int argc, char **argv)
     checkCudaErrors(cudaProfilerStop());
 #endif
 
-    exit(matrix_result);
+    return matrix_result;
 }
