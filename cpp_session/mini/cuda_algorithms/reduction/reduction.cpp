@@ -61,8 +61,9 @@
    "float", or "double" (default int)
 */
 
-// CUDA Runtime
 #include "reduction.hpp"
+
+// CUDA Runtime
 #include <cuda_runtime.h>
 
 // Utilities and system includes

@@ -19,6 +19,8 @@
 #include "transform.cuh"
 #include "isotropic.cuh"
 #include "constant_medium.cuh"
+#define STB_IMAGE_STATIC
+#define STB_IMAGE_WRITE_STATIC
 #define STB_IMAGE_IMPLEMENTATION
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image.h"

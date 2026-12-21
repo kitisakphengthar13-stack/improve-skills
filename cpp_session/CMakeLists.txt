@@ -125,12 +125,6 @@ function(add_project_dirs ROOT_NAME)
 
         get_filename_component(PROJECT_NAME_ "${PROJECT_DIR}" NAME)
 
-        # Use project-specific build configuration when present
-        if(EXISTS "${PROJECT_DIR}/CMakeLists.txt")
-            add_subdirectory("${PROJECT_DIR}")
-            continue()
-        endif()
-
         # Source files
         file(GLOB_RECURSE PROJECT_SOURCES CONFIGURE_DEPENDS
             "${PROJECT_DIR}/*.cpp"
@@ -154,9 +148,14 @@ function(add_project_dirs ROOT_NAME)
             ${PROJECT_HEADERS}
         )
 
-        target_include_directories(${PROJECT_NAME_} PRIVATE
-            "${PROJECT_DIR}"
-        )
+        set(PROJECT_INCLUDE_DIRS "${PROJECT_DIR}")
+        foreach(PROJECT_HEADER IN LISTS PROJECT_HEADERS)
+            get_filename_component(HEADER_DIR "${PROJECT_HEADER}" DIRECTORY)
+            list(APPEND PROJECT_INCLUDE_DIRS "${HEADER_DIR}")
+        endforeach()
+        list(REMOVE_DUPLICATES PROJECT_INCLUDE_DIRS)
+
+        target_include_directories(${PROJECT_NAME_} PRIVATE ${PROJECT_INCLUDE_DIRS})
 
         # CUDA dependencies
         if(PROJECT_SOURCES MATCHES "\\.cu(;|$)")

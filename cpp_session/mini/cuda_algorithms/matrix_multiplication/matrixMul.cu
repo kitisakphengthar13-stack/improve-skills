@@ -39,8 +39,9 @@
  * Piscataway, NJ: IEEE Press, 2008, pp. Art. 31:1-11.
  */
 
-// System includes
 #include "matrix_multiplication.hpp"
+
+// System includes
 #include <assert.h>
 #include <stdio.h>
 
